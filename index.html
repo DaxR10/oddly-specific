@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f3eb">
+  <title>Oddly Specific — a tiny fact-finding game</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f6f3eb;
+      --ink: #18251f;
+      --muted: #73796e;
+      --line: #deded3;
+      --green: #245c46;
+      --lime: #d7ed79;
+      --card: #fffef9;
+      --shadow: 0 18px 55px rgb(34 45 34 / 9%);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      background:
+        radial-gradient(ellipse at 12% 9%, rgb(215 237 121 / 25%), transparent 26rem),
+        var(--paper);
+      color: var(--ink);
+      font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button { font: inherit; }
+    button:focus-visible { outline: 3px solid #6f9c37; outline-offset: 3px; }
+
+    .shell { width: min(1120px, calc(100% - 48px)); margin: 0 auto; }
+    header {
+      height: 83px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgb(24 37 31 / 10%);
+    }
+
+    .brand { display: flex; align-items: center; gap: 11px; color: var(--ink); text-decoration: none; }
+    .brand-mark {
+      width: 35px; height: 35px; border-radius: 12px; display: grid; place-items: center;
+      background: var(--green); color: var(--lime); font-size: 19px; transform: rotate(-7deg);
+    }
+    .brand-name { font-size: 15px; font-weight: 800; letter-spacing: -.04em; }
+    .header-note { color: var(--muted); font-size: 12px; letter-spacing: .04em; }
+    .header-note span { color: #b7ad88; padding: 0 8px; }
+
+    main { padding: 50px 0 70px; }
+    .intro { text-align: center; max-width: 650px; margin: 0 auto 34px; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px; margin-bottom: 14px;
+      color: var(--green); font-size: 11px; text-transform: uppercase; letter-spacing: .16em; font-weight: 800;
+    }
+    .eyebrow::before, .eyebrow::after { content: ""; width: 17px; height: 1px; background: #9baa70; }
+    h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-weight: 500; font-size: clamp(42px, 6vw, 66px); line-height: .98; letter-spacing: -.055em; }
+    h1 em { color: var(--green); font-weight: 400; }
+    .intro p { color: var(--muted); font-size: 15px; line-height: 1.65; margin: 17px 0 0; }
+
+    .game { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 46px; align-items: start; max-width: 930px; margin: 0 auto; }
+    .topics { padding-top: 6px; }
+    .section-label { margin: 0 0 13px 10px; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    .topic-list { display: grid; gap: 5px; }
+    .topic {
+      width: 100%; display: flex; gap: 11px; align-items: center; text-align: left;
+      padding: 10px 12px; border: 1px solid transparent; border-radius: 12px; background: transparent;
+      color: #51594f; font-size: 13px; cursor: pointer; transition: background .18s, border-color .18s, transform .18s;
+    }
+    .topic:hover { background: rgb(255 254 249 / 75%); transform: translateX(2px); }
+    .topic.active { color: var(--green); background: #fffef9; border-color: #e4e6d9; box-shadow: 0 3px 12px rgb(34 45 34 / 4%); font-weight: 700; }
+    .topic-icon { width: 22px; text-align: center; font-size: 15px; }
+    .topic-count { margin-left: auto; font-size: 10px; color: #9b9e91; }
+    .topic.active .topic-count { color: #71906f; }
+
+    .play-area { min-width: 0; }
+    .card {
+      min-height: 365px; position: relative; overflow: hidden; padding: 31px 36px 25px;
+      background: var(--card); border: 1px solid #e8e7dc; border-radius: 20px; box-shadow: var(--shadow);
+    }
+    .card::after {
+      content: "“"; position: absolute; right: 24px; top: 28px; color: #eff0e5;
+      font: 130px/.8 Georgia, serif; pointer-events: none;
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 1; }
+    .category-pill {
+      display: inline-flex; gap: 7px; align-items: center; border-radius: 999px;
+      padding: 7px 11px; color: var(--green); background: #edf2e4; font-size: 11px; font-weight: 750;
+    }
+    .fact-number { color: #a4a698; font-size: 11px; font-variant-numeric: tabular-nums; }
+    .fact-body { position: relative; z-index: 1; padding: 47px 0 27px; }
+    .fact-title { margin: 0 0 14px; max-width: 600px; font: 500 clamp(25px, 3.2vw, 36px)/1.16 Georgia, "Times New Roman", serif; letter-spacing: -.035em; }
+    .fact-text { margin: 0; max-width: 570px; color: #60675d; font-size: 15px; line-height: 1.75; }
+    .fact-context { max-width: 570px; margin: 12px 0 0; color: #88734d; font-size: 11px; line-height: 1.55; }
+    .card-bottom { display: flex; justify-content: space-between; align-items: end; border-top: 1px solid #efeee7; padding-top: 17px; gap: 15px; }
+    .source { color: #92958a; font-size: 10px; line-height: 1.5; }
+    .source strong { display: block; color: #6b7166; font-weight: 700; }
+    .icon-button {
+      width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: white;
+      color: #747a6f; display: grid; place-items: center; cursor: pointer; transition: .18s;
+    }
+    .icon-button:hover { border-color: #b6c78a; color: var(--green); transform: translateY(-2px); }
+    .icon-button.saved { color: #bd5d54; border-color: #efd7d2; background: #fff7f4; }
+
+    .controls { display: flex; gap: 10px; margin-top: 14px; }
+    .button {
+      min-height: 48px; border: 0; border-radius: 12px; padding: 0 18px;
+      display: inline-flex; justify-content: center; align-items: center; gap: 9px;
+      font-size: 13px; font-weight: 750; cursor: pointer; transition: transform .18s, box-shadow .18s, background .18s;
+    }
+    .button:hover { transform: translateY(-2px); }
+    .button:active { transform: translateY(0); }
+    .button.primary { flex: 1; background: var(--green); color: white; box-shadow: 0 6px 15px rgb(36 92 70 / 18%); }
+    .button.primary:hover { background: #194d39; box-shadow: 0 9px 18px rgb(36 92 70 / 23%); }
+    .button.shuffle { background: var(--lime); color: #26351f; }
+    .button.shuffle:hover { background: #cce66a; }
+    .button.more { background: white; border: 1px solid var(--line); color: var(--green); }
+    .button.more:hover { border-color: #b6c78a; background: #fbfcf6; }
+    .button .arrow { font-size: 16px; }
+
+    .under-card { display: flex; justify-content: space-between; align-items: center; margin: 15px 3px 0; color: #96988d; font-size: 11px; }
+    .progress { display: flex; align-items: center; gap: 7px; }
+    .progress-dot { width: 6px; height: 6px; border-radius: 50%; background: #b9cf71; }
+    .saved-toggle { border: 0; padding: 5px 0; background: none; color: var(--green); font-size: 11px; font-weight: 700; cursor: pointer; }
+    .saved-toggle:hover { text-decoration: underline; }
+    .empty-state { display: none; min-height: 300px; align-items: center; justify-content: center; text-align: center; color: var(--muted); }
+    .empty-state strong { display: block; color: var(--ink); margin-bottom: 8px; font: 24px Georgia, serif; }
+    .empty-state p { font-size: 13px; line-height: 1.6; }
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 15px); opacity: 0; pointer-events: none; background: var(--ink); color: white; padding: 11px 16px; border-radius: 10px; font-size: 12px; transition: .2s; box-shadow: 0 6px 20px rgb(0 0 0 / 15%); }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+    .fact-body.pop { animation: pop-in .28s ease both; }
+    @keyframes pop-in { from { opacity: .35; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    footer { border-top: 1px solid rgb(24 37 31 / 10%); padding: 19px 0 24px; color: #95988c; font-size: 10px; text-align: center; }
+    footer a { color: inherit; }
+    .source a { color: var(--green); text-decoration: none; }
+    .source a:hover { text-decoration: underline; }
+
+    @media (max-width: 760px) {
+      .shell { width: min(100% - 32px, 560px); }
+      header { height: 67px; }
+      .header-note { font-size: 10px; }
+      main { padding: 37px 0 48px; }
+      .intro { margin-bottom: 26px; }
+      .intro p { font-size: 14px; }
+      .game { display: block; }
+      .topics { padding: 0; margin-bottom: 17px; }
+      .section-label { margin-left: 2px; margin-bottom: 8px; }
+      .topic-list { display: flex; gap: 7px; overflow-x: auto; padding: 2px 1px 8px; scrollbar-width: none; }
+      .topic-list::-webkit-scrollbar { display: none; }
+      .topic { width: auto; flex: 0 0 auto; padding: 8px 11px; border-color: #e5e4d9; background: rgb(255 254 249 / 70%); font-size: 11px; }
+      .topic:hover { transform: none; }
+      .topic-icon { width: auto; }
+      .topic-count { display: none; }
+      .card { min-height: 350px; padding: 25px 23px 21px; border-radius: 17px; }
+      .fact-body { padding: 45px 0 27px; }
+      .fact-text { font-size: 14px; }
+      .controls { flex-wrap: wrap; }
+      .button { min-height: 46px; font-size: 12px; padding: 0 13px; }
+      .button.primary { flex-basis: calc(60% - 5px); }
+      .button.shuffle { flex: 1; }
+      .button.more { flex-basis: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <a class="brand" href="#" aria-label="Oddly Specific home">
+        <span class="brand-mark" aria-hidden="true">✳</span>
+        <span class="brand-name">oddly specific</span>
+      </a>
+      <div class="header-note">A LITTLE KNOWLEDGE <span>✦</span> A LOT OF FUN</div>
+    </header>
+
+    <main>
+      <section class="intro" aria-labelledby="page-title">
+        <div class="eyebrow">Your daily detour</div>
+        <h1 id="page-title">Go on. Get <em>curious.</em></h1>
+        <p>Three fresh Wikipedia rabbit holes in every category, shuffled daily.<br>Pick a topic, or ask for three more whenever you want.</p>
+      </section>
+
+      <section class="game" aria-label="Random facts game">
+        <aside class="topics" aria-label="Fact categories">
+          <h2 class="section-label">Choose a rabbit hole</h2>
+          <div class="topic-list" id="topic-list"></div>
+        </aside>
+
+        <div class="play-area">
+          <article class="card" id="fact-card" aria-live="polite" aria-atomic="true">
+            <div class="card-top">
+              <span class="category-pill" id="category-pill"></span>
+              <span class="fact-number" id="fact-number"></span>
+            </div>
+            <div class="fact-body" id="fact-body">
+              <h2 class="fact-title" id="fact-title"></h2>
+              <p class="fact-text" id="fact-text"></p>
+              <p class="fact-context" id="fact-context" hidden></p>
+            </div>
+            <div class="card-bottom">
+              <div class="source" id="fact-source"></div>
+              <button class="icon-button" id="save-button" type="button" aria-label="Save fact" title="Save this fact">
+                <span aria-hidden="true">♡</span>
+              </button>
+            </div>
+          </article>
+          <div class="empty-state" id="empty-state">
+            <div><strong>No saved facts yet</strong><p>Tap the little heart on any fact<br>to keep it here for later.</p></div>
+          </div>
+          <div class="controls">
+            <button class="button primary" id="next-button" type="button">Another fact <span class="arrow" aria-hidden="true">→</span></button>
+            <button class="button shuffle" id="shuffle-button" type="button"><span aria-hidden="true">⤨</span> Surprise me</button>
+            <button class="button more" id="more-button" type="button">+3 more in this topic</button>
+          </div>
+          <div class="under-card">
+            <span class="progress"><span class="progress-dot"></span><span id="seen-count">1 fact found</span></span>
+            <button class="saved-toggle" id="saved-toggle" type="button" aria-pressed="false">♡ My saved facts (<span id="saved-count">0</span>)</button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>Wikipedia excerpts may be shortened; shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. Conspiracy claims get context, not a free pass.</footer>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const categories = [
+      { id: "all", name: "Surprise me", icon: "⤨" },
+      { id: "science", name: "Science", icon: "🧪" },
+      { id: "physics", name: "Physics", icon: "🪐" },
+      { id: "math", name: "Math", icon: "∑" },
+      { id: "history", name: "Politics & history", icon: "🏛️" },
+      { id: "sports", name: "Sports", icon: "🏅" },
+      { id: "movies", name: "Movies", icon: "🎬" },
+      { id: "music", name: "Music", icon: "🎵" },
+      { id: "style", name: "Clothes & style", icon: "🧵" },
+      { id: "books", name: "Poetry & books", icon: "📚" },
+      { id: "people", name: "Famous people", icon: "🧠" },
+      { id: "architecture", name: "Architecture", icon: "🏗️" },
+      { id: "conspiracy", name: "Conspiracy theories", icon: "🕵️" },
+      { id: "cars", name: "Cars", icon: "🚗" }
+    ];
+
+    const facts = [
+      { category: "science", title: "Wombats make cube-shaped poop.", text: "The unusual shape forms inside the intestine, where different sections stretch and contract at different rates. It helps keep the droppings from rolling away when wombats use them to mark territory.", source: "Georgia Institute of Technology · 2018" },
+      { category: "science", title: "An octopus has three hearts.", text: "Two pump blood to the gills; the third sends it around the rest of the body. The body heart even pauses while the octopus swims—which may help explain why crawling is its preferred commute.", source: "Smithsonian Ocean" },
+      { category: "science", title: "Flamingos are what they eat.", text: "Their pink feathers come from carotenoid pigments in algae and tiny crustaceans. A flamingo chick starts out grayish-white and gradually takes on its famous color as its diet does the decorating.", source: "Smithsonian's National Zoo" },
+      { category: "physics", title: "GPS has to account for Einstein.", text: "Satellite clocks tick at a different rate from clocks on Earth because of both their speed and weaker gravity. Without relativity corrections, GPS position errors would grow by roughly 10 kilometers each day.", source: "NIST · relativity and GPS" },
+      { category: "physics", title: "A lightning bolt is hotter than the Sun's surface.", text: "The air in a lightning channel can reach around 30,000 kelvin—about five times the Sun's visible surface temperature. That sudden heating makes air expand explosively: the sound we call thunder.", source: "NOAA National Weather Service" },
+      { category: "physics", title: "The Sun runs on quantum weirdness.", text: "At the Sun's core, protons fuse even though they don't have enough classical energy to overcome their electrical repulsion. Quantum tunneling gives a small fraction of them a way through.", source: "U.S. Department of Energy · Office of Science" },
+      { category: "math", title: "A room of 23 people is enough to beat the odds.", text: "In a group of just 23 people, there's a little better than a 50% chance that two share a birthday. Each new person can match every birthday already in the room, so the pairs add up fast.", source: "The birthday problem · probability" },
+      { category: "math", title: "0.999… is exactly 1.", text: "The 9s go on forever, so there is no final tiny gap. One neat proof: let x = 0.999…; then 10x = 9.999…, and subtracting gives 9x = 9, so x = 1.", source: "A classic result in real-number arithmetic" },
+      { category: "math", title: "An old Norse “hundred” could mean 120.", text: "In some Old Norse counting, hundrað meant 120—a “long hundred”—rather than 100. The dozen-based system left traces in historical measures and counting.", source: "Oxford English Dictionary · “hundred”" },
+      { category: "history", title: "Cleopatra lived closer to the Moon landing than to the Great Pyramid.", text: "The Great Pyramid was already about 2,500 years old when Cleopatra lived. The Apollo 11 Moon landing came about 2,000 years after her lifetime.", source: "Smithsonian Magazine · ancient Egypt timeline" },
+      { category: "history", title: "One of the earliest surviving peace treaties is Egyptian-Hittite.", text: "After the Battle of Kadesh, Egypt and the Hittite Empire agreed to a treaty around 1259 BCE. Copies survive in both Egyptian hieroglyphs and Akkadian cuneiform.", source: "United Nations · Treaty of Kadesh" },
+      { category: "history", title: "The first U.S. presidential election had no campaign trail.", text: "George Washington ran unopposed in 1788–89. The electors unanimously chose him, and he remains the only U.S. president elected unanimously by the Electoral College.", source: "U.S. National Archives" },
+      { category: "sports", title: "Basketball began with peach baskets.", text: "In 1891, James Naismith nailed two peach baskets to a gym balcony as goals. Players had to retrieve the ball after every score, until the basket bottoms were cut out.", source: "Naismith Memorial Basketball Hall of Fame" },
+      { category: "sports", title: "The marathon's modern distance was set by royalty.", text: "At the 1908 London Olympics, the course was extended so the race could start at Windsor Castle and finish in front of the royal box. The 26 miles, 385 yards became the standard in 1921.", source: "International Olympic Committee" },
+      { category: "sports", title: "The Stanley Cup has a travel diary.", text: "Players on the winning NHL team traditionally spend a day with the Cup. It has been photographed in swimming pools, on farms, and at weddings—and once went for a dip in Mario Lemieux's pool.", source: "Hockey Hall of Fame" },
+      { category: "movies", title: "Toy Story was the first fully computer-animated feature film.", text: "Pixar's 1995 film took around four years to make and used 114,240 frames. Each frame was rendered one at a time; the crew's computers worked around the clock.", source: "Academy of Motion Picture Arts and Sciences" },
+      { category: "movies", title: "An early feature-length narrative film was Australian.", text: "The Story of the Kelly Gang, released in 1906, ran for about an hour and told the story of Australian outlaw Ned Kelly. Only fragments of the film survive today.", source: "National Film and Sound Archive of Australia" },
+      { category: "movies", title: "Jurassic Park's dinosaurs were a sound-design mash-up.", text: "The roar of the Tyrannosaurus was built from layered animal sounds—including a young elephant, a tiger, and an alligator. Film sound designers often create creatures from unexpected sources.", source: "Universal Pictures · Jurassic Park production notes" },
+      { category: "music", title: "The Beatles' last recorded album wasn't their last released album.", text: "They recorded most of Abbey Road before finishing Let It Be. But Let It Be was released later, in May 1970, after Abbey Road had already arrived in September 1969.", source: "The Beatles · official discography" },
+      { category: "music", title: "Vivaldi's Four Seasons came with poems.", text: "When Antonio Vivaldi published the concertos in 1725, he paired them with sonnets describing scenes such as barking dogs, summer storms, and a shivering winter traveler.", source: "The British Library · Vivaldi's Four Seasons" },
+      { category: "music", title: "MTV launched with a song about music videos.", text: "The first video played when MTV went on air on August 1, 1981 was “Video Killed the Radio Star” by the Buggles. Its opening lyric turned out to be remarkably on the nose.", source: "MTV · launch history" },
+      { category: "style", title: "Blue jeans became a patented workwear invention.", text: "On May 20, 1873, tailor Jacob Davis and dry-goods merchant Levi Strauss received a U.S. patent for reinforcing pocket corners and other stress points with rivets.", source: "U.S. Patent No. 139,121" },
+      { category: "style", title: "The T-shirt started out as underwear.", text: "By the early 20th century, the U.S. Navy had adopted a short-sleeved undershirt. It later escaped the uniform drawer and became everyday outerwear, helped along by Hollywood stars.", source: "National Museum of American History" },
+      { category: "style", title: "The word “sneaker” is about being quiet.", text: "In the late 19th century, rubber-soled shoes were called sneakers because their soles made them quieter than hard leather shoes. The name stuck, even after they became loud fashion statements.", source: "Merriam-Webster · “sneaker”" },
+      { category: "books", title: "Mary Shelley published Frankenstein at 18.", text: "The first edition appeared anonymously in 1818. Shelley later said the idea came to her during a ghost-story challenge on a rainy summer night near Lake Geneva.", source: "The British Library · Frankenstein" },
+      { category: "books", title: "Green Eggs and Ham uses just 50 different words.", text: "Dr. Seuss wrote the 1960 book after his publisher challenged him to make a story using a tiny vocabulary. “Would you, could you” turned out to be enough for a whole classic.", source: "Random House Children's Books" },
+      { category: "books", title: "Sherlock Holmes never says “Elementary, my dear Watson” in Doyle's stories.", text: "Arthur Conan Doyle used “elementary” and “my dear Watson” separately, but not as that famous combined catchphrase. The line grew in popularity through later stage and screen adaptations.", source: "The Arthur Conan Doyle Encyclopedia" },
+      { category: "people", title: "Ada Lovelace wrote an algorithm for a machine that didn't exist yet.", text: "In her 1843 notes on Charles Babbage's proposed Analytical Engine, Lovelace described a method for calculating Bernoulli numbers. It's often called the first published computer program.", source: "Science Museum, London" },
+      { category: "people", title: "Hedy Lamarr helped invent a radio technology.", text: "The Hollywood actor and composer George Antheil patented a “Secret Communication System” in 1942. Its frequency-hopping idea later influenced spread-spectrum communications.", source: "National Inventors Hall of Fame" },
+      { category: "people", title: "Beethoven kept composing after he lost his hearing.", text: "By the time he premiered his Ninth Symphony in 1824, Beethoven was profoundly deaf. At the performance, a singer had to turn him around so he could see the audience applauding.", source: "Beethoven-Haus Bonn" },
+      { category: "architecture", title: "The Eiffel Tower was meant to be temporary.", text: "Built for the 1889 World's Fair, the tower was initially intended to stand for about 20 years. Its usefulness for radio experiments helped save it from being dismantled.", source: "The Eiffel Tower · official history" },
+      { category: "architecture", title: "The Pantheon's dome is still the world's largest unreinforced concrete dome.", text: "Its Roman concrete dome spans about 43 meters. The ceiling's sunken square panels, called coffers, reduce weight while making the inside feel even more immense.", source: "The Pantheon, Rome · architectural record" },
+      { category: "architecture", title: "The Leaning Tower started tilting before it was finished.", text: "Construction began in 1173 on soft, unstable ground. The foundation was too shallow for the soil, so the tower began to lean while builders were still working on it.", source: "Opera della Primaziale Pisana" },
+      { category: "conspiracy", title: "Conspiracy theories have a long history.", text: "The phrase describes explanations that attribute events to secret plots by powerful groups. Historians study why such explanations emerge, how they spread, and how they differ from documented conspiracies.", source: "Encyclopaedia Britannica · conspiracy theory" }
+    ];
+
+    const topicList = document.querySelector("#topic-list");
+    const categoryPill = document.querySelector("#category-pill");
+    const factNumber = document.querySelector("#fact-number");
+    const factBody = document.querySelector("#fact-body");
+    const factTitle = document.querySelector("#fact-title");
+    const factText = document.querySelector("#fact-text");
+    const factContext = document.querySelector("#fact-context");
+    const factSource = document.querySelector("#fact-source");
+    const saveButton = document.querySelector("#save-button");
+    const card = document.querySelector("#fact-card");
+    const emptyState = document.querySelector("#empty-state");
+    const nextButton = document.querySelector("#next-button");
+    const shuffleButton = document.querySelector("#shuffle-button");
+    const moreButton = document.querySelector("#more-button");
+    const seenCount = document.querySelector("#seen-count");
+    const savedCount = document.querySelector("#saved-count");
+    const savedToggle = document.querySelector("#saved-toggle");
+    const toast = document.querySelector("#toast");
+
+    const dailyCacheKey = "oddly-specific-daily-v1";
+    const recentArticlesKey = "oddly-specific-recent-articles-v1";
+    const savedFactsKey = "oddly-specific-saved-facts-v2";
+    const dailyQueries = {
+      science: ["animal adaptations", "scientific discoveries", "biology curiosities", "astronomy discoveries"],
+      physics: ["physics phenomena", "quantum mechanics", "physics experiments", "space physics"],
+      math: ["number theory", "mathematical paradoxes", "history of mathematics", "geometry"],
+      history: ["unusual historical events", "history of diplomacy", "ancient history", "political history"],
+      sports: ["unusual sports", "sports history", "Olympic sports", "sports records"],
+      movies: ["film production", "cinema history", "film special effects", "movie directors"],
+      music: ["musical instruments", "music history", "music theory", "unusual instruments"],
+      style: ["fashion history", "clothing inventions", "textile history", "traditional clothing"],
+      books: ["poetry", "literary history", "novelists", "literature"],
+      people: ["inventor biographies", "artist biographies", "scientist biographies", "explorer biographies"],
+      architecture: ["architectural styles", "historic buildings", "architecture engineering", "famous architects"],
+      conspiracy: ["historical conspiracy theories", "conspiracy theory claims", "political conspiracy theories", "debunked conspiracy theories"],
+      cars: ["automobile history", "automotive engineering", "car design", "automotive inventions"]
+    };
+    const categoryFilters = {
+      cars: /\b(?:cars?|automobiles?|automotive|vehicles?|motors?|engines?|motorsports?|drivetrain|chassis)\b/i
+    };
+    let activeCategory = "all";
+    let currentFact = null;
+    let showingSaved = false;
+    let seen = new Set();
+    let dailyFacts = [];
+    let saved = new Map();
+    const nextButtonLabel = nextButton.innerHTML;
+    try {
+      const savedItems = JSON.parse(localStorage.getItem(savedFactsKey) || "null");
+      if (Array.isArray(savedItems)) {
+        saved = new Map(savedItems.filter((fact) => fact && fact.id && fact.title).map((fact) => [fact.id, fact]));
+      } else {
+        const oldTitles = JSON.parse(localStorage.getItem("oddly-specific-saved") || "[]");
+        if (Array.isArray(oldTitles)) {
+          saved = new Map(facts.filter((fact) => oldTitles.includes(fact.title)).map((fact) => [`legacy-${fact.title}`, { ...fact, id: `legacy-${fact.title}` }]));
+        }
+      }
+    } catch (error) {
+      console.warn("Saved facts could not be loaded from local storage.", error);
+    }
+
+    function getCategory(id) {
+      return categories.find((category) => category.id === id);
+    }
+
+    function renderTopics() {
+      topicList.innerHTML = "";
+      for (const category of categories) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `topic${activeCategory === category.id ? " active" : ""}`;
+        button.setAttribute("aria-pressed", String(activeCategory === category.id));
+        const count = category.id === "all" ? dailyFacts.length : dailyFacts.filter((fact) => fact.category === category.id).length;
+        button.innerHTML = `<span class="topic-icon" aria-hidden="true">${category.icon}</span><span>${category.name}</span><span class="topic-count">${count}</span>`;
+        button.addEventListener("click", () => {
+          activeCategory = category.id;
+          showingSaved = false;
+          savedToggle.setAttribute("aria-pressed", "false");
+          renderTopics();
+          if (dailyFacts.length) showNextFact();
+        });
+        topicList.append(button);
+      }
+    }
+
+    function localDateKey(date = new Date()) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function shuffle(items) {
+      const result = [...items];
+      for (let index = result.length - 1; index > 0; index--) {
+        const swapIndex = Math.floor(Math.random() * (index + 1));
+        [result[index], result[swapIndex]] = [result[swapIndex], result[index]];
+      }
+      return result;
+    }
+
+    function validDailyFacts(items) {
+      return Array.isArray(items) &&
+        items.every((fact) => fact && fact.id && fact.title && fact.text && categories.some((category) => category.id === fact.category)) &&
+        categories.filter((category) => category.id !== "all").every((category) =>
+          items.filter((fact) => fact.category === category.id).length >= 3 &&
+          items.filter((fact) => fact.category === category.id).length % 3 === 0);
+    }
+
+    function persistDailyFacts(date = localDateKey()) {
+      try {
+        const storedRecent = JSON.parse(localStorage.getItem(recentArticlesKey) || "[]");
+        const recentDays = Array.isArray(storedRecent)
+          ? storedRecent.filter((entry) => entry?.date >= localDateKey(new Date(Date.now() - 14 * 86400000)))
+          : [];
+        const todayEntry = recentDays.find((entry) => entry.date === date);
+        const ids = dailyFacts.map((fact) => fact.id);
+        if (todayEntry) todayEntry.ids = ids;
+        else recentDays.push({ date, ids });
+        localStorage.setItem(dailyCacheKey, JSON.stringify({ date, facts: dailyFacts }));
+        localStorage.setItem(recentArticlesKey, JSON.stringify(recentDays.slice(-14)));
+      } catch (error) {
+        console.warn("Today's mix could not be cached in local storage.", error);
+      }
+    }
+
+    async function fetchCategoryFacts(category, query, recentIds, allowRecent = true) {
+      const parameters = new URLSearchParams({
+        action: "query",
+        generator: "search",
+        gsrsearch: query,
+        gsrnamespace: "0",
+        gsrlimit: "30",
+        prop: "extracts|pageprops",
+        exintro: "1",
+        explaintext: "1",
+        format: "json",
+        origin: "*"
+      });
+      let response;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        response = await fetch(`https://en.wikipedia.org/w/api.php?${parameters}`);
+        if (response.ok || (response.status !== 429 && response.status < 500) || attempt === 2) break;
+        const retryAfter = Number(response.headers.get("Retry-After")) * 1000;
+        await new Promise((resolve) => setTimeout(resolve, Math.max(retryAfter || 0, 1000 * (attempt + 1))));
+      }
+      if (!response.ok) throw new Error(`Wikipedia returned HTTP ${response.status} for ${category.name}.`);
+      const data = await response.json();
+      const pages = Object.values(data.query?.pages || {})
+        .filter((page) =>
+          page.extract &&
+          page.extract.length > 100 &&
+          !page.pageprops?.disambiguation &&
+          (!categoryFilters[category.id] || categoryFilters[category.id].test(`${page.title} ${page.extract}`)))
+        .map((page) => {
+          const text = page.extract.replace(/\s+/g, " ").trim();
+          const cutoff = text.length > 500 ? text.lastIndexOf(". ", 500) : -1;
+          return {
+            id: `wiki-${page.pageid}`,
+            pageid: page.pageid,
+            category: category.id,
+            title: page.title,
+            text: text.length > 500
+              ? cutoff > 200 ? text.slice(0, cutoff + 1) : `${text.slice(0, text.lastIndexOf(" ", 500))}…`
+              : text,
+            sourceUrl: `https://en.wikipedia.org/?curid=${page.pageid}`,
+            source: "Wikipedia"
+          };
+        });
+      const notRecentlyShown = pages.filter((page) => !recentIds.has(page.id));
+      const candidates = shuffle(allowRecent && notRecentlyShown.length < 3 ? pages : notRecentlyShown);
+      if (candidates.length < 3) throw new Error(`Wikipedia returned fewer than three usable articles for ${category.name}.`);
+      return candidates.slice(0, 3);
+    }
+
+    async function loadDailyFacts() {
+      nextButton.disabled = true;
+      shuffleButton.disabled = true;
+      saveButton.disabled = true;
+      moreButton.disabled = true;
+      nextButton.textContent = "Loading today's mix…";
+      categoryPill.textContent = "Daily set";
+      factTitle.textContent = "Finding today's curiosities…";
+      factText.textContent = "Looking for three fresh article picks in every category.";
+      factSource.replaceChildren();
+      const today = localDateKey();
+      try {
+        let cached = null;
+        try {
+          cached = JSON.parse(localStorage.getItem(dailyCacheKey) || "null");
+        } catch (error) {
+          console.warn("Today's cached mix could not be read.", error);
+        }
+        if (cached?.date === today && validDailyFacts(cached.facts)) {
+          dailyFacts = cached.facts;
+        } else {
+          let recentDays = [];
+          try {
+            const storedRecent = JSON.parse(localStorage.getItem(recentArticlesKey) || "[]");
+            if (Array.isArray(storedRecent)) recentDays = storedRecent.filter((entry) => entry?.date >= localDateKey(new Date(Date.now() - 14 * 86400000)));
+          } catch (error) {
+            console.warn("Recent article history could not be loaded.", error);
+          }
+          const recentIds = new Set(recentDays.flatMap((entry) => Array.isArray(entry.ids) ? entry.ids : []));
+          const [year, month, day] = today.split("-").map(Number);
+          const dayNumber = Math.floor(Date.UTC(year, month - 1, day) / 86400000);
+          const categoriesToLoad = categories.filter((category) => category.id !== "all");
+          const groups = [];
+          for (let index = 0; index < categoriesToLoad.length; index++) {
+            const category = categoriesToLoad[index];
+            const queries = dailyQueries[category.id];
+            const query = queries[(dayNumber + index) % queries.length];
+            if (index > 0) await new Promise((resolve) => setTimeout(resolve, 200));
+            const categoryFacts = await fetchCategoryFacts(category, query, recentIds);
+            groups.push(categoryFacts);
+            categoryFacts.forEach((fact) => recentIds.add(fact.id));
+          }
+          dailyFacts = groups.flat();
+          persistDailyFacts(today);
+        }
+        seen = new Set();
+        renderTopics();
+        nextButton.innerHTML = nextButtonLabel;
+        nextButton.disabled = false;
+        shuffleButton.disabled = false;
+        saveButton.disabled = false;
+        moreButton.disabled = false;
+        showNextFact();
+      } catch (error) {
+        console.error("Today's Wikipedia mix could not be loaded.", error);
+        categoryPill.textContent = "Daily set";
+        factTitle.textContent = "Today's mix couldn't load.";
+        factText.textContent = "Check your internet connection and try again. Daily discoveries are fetched from Wikipedia, so they aren't available offline.";
+        const sourceLabel = document.createElement("strong");
+        sourceLabel.textContent = "Daily source";
+        factSource.replaceChildren(sourceLabel, document.createTextNode("Wikipedia"));
+        nextButton.textContent = "Try again";
+        nextButton.disabled = false;
+        shuffleButton.disabled = false;
+        saveButton.disabled = true;
+        moreButton.disabled = true;
+      }
+    }
+
+    async function loadMoreFacts() {
+      const categoryId = activeCategory === "all" ? currentFact?.category : activeCategory;
+      const category = getCategory(categoryId);
+      if (!category || category.id === "all" || !dailyFacts.length) return;
+
+      moreButton.disabled = true;
+      moreButton.textContent = "Finding 3 more…";
+      try {
+        const [year, month, day] = localDateKey().split("-").map(Number);
+        const dayNumber = Math.floor(Date.UTC(year, month - 1, day) / 86400000);
+        const categoryIndex = categories.filter((item) => item.id !== "all").findIndex((item) => item.id === category.id);
+        const currentCount = dailyFacts.filter((fact) => fact.category === category.id).length;
+        const query = dailyQueries[category.id][(dayNumber + categoryIndex + currentCount / 3) % dailyQueries[category.id].length];
+        const usedIds = new Set(dailyFacts.map((fact) => fact.id));
+        const additions = await fetchCategoryFacts(category, query, usedIds, false);
+        dailyFacts.push(...additions);
+        additions.forEach((fact) => seen.add(fact.id));
+        persistDailyFacts();
+        renderTopics();
+        if (activeCategory === "all" || activeCategory === category.id) showFact(additions[0]);
+        announce(`Added 3 more ${category.name.toLowerCase()} articles`);
+      } catch (error) {
+        console.error(`More ${category.name} articles could not be loaded.`, error);
+        announce("Couldn't load more articles. Please try again.");
+      } finally {
+        moreButton.disabled = false;
+        moreButton.textContent = "+3 more in this topic";
+      }
+    }
+
+    function showFact(fact) {
+      if (!fact) return;
+      currentFact = fact;
+      const category = getCategory(fact.category);
+      categoryPill.innerHTML = `<span aria-hidden="true">${category.icon}</span>${category.name}`;
+      factNumber.textContent = `NO. ${String(seen.size).padStart(2, "0")}`;
+      factTitle.textContent = fact.title;
+      factText.textContent = fact.text;
+      factContext.hidden = fact.category !== "conspiracy";
+      if (!factContext.hidden) {
+        factContext.textContent = "Context matters: an article’s inclusion here isn’t proof. Follow its sources to distinguish documented events from disputed claims.";
+      }
+      factSource.replaceChildren();
+      const sourceLabel = document.createElement("strong");
+      sourceLabel.textContent = "A little breadcrumb";
+      factSource.append(sourceLabel);
+      if (fact.sourceUrl) {
+        const sourceLink = document.createElement("a");
+        sourceLink.href = fact.sourceUrl;
+        sourceLink.target = "_blank";
+        sourceLink.rel = "noopener noreferrer";
+        sourceLink.textContent = "Read on Wikipedia ↗";
+        factSource.append(sourceLink);
+      } else {
+        factSource.append(document.createTextNode(fact.source));
+      }
+      const isSaved = saved.has(fact.id);
+      saveButton.classList.toggle("saved", isSaved);
+      saveButton.setAttribute("aria-label", isSaved ? "Remove saved fact" : "Save fact");
+      saveButton.title = isSaved ? "Remove from saved facts" : "Save this fact";
+      saveButton.querySelector("span").textContent = isSaved ? "♥" : "♡";
+      card.style.display = "";
+      emptyState.style.display = "none";
+      factBody.classList.remove("pop");
+      void factBody.offsetWidth;
+      factBody.classList.add("pop");
+      seenCount.textContent = `${seen.size} ${seen.size === 1 ? "fact" : "facts"} found`;
+      savedCount.textContent = saved.size;
+    }
+
+    function showNextFact() {
+      const pool = dailyFacts.filter((fact) => activeCategory === "all" || fact.category === activeCategory);
+      const unseen = pool.filter((fact) => !seen.has(fact.id));
+      const choices = unseen.length ? unseen : pool;
+      const options = choices.filter((fact) => fact.title !== currentFact?.title);
+      const selected = (options.length ? options : choices)[Math.floor(Math.random() * (options.length || choices.length))];
+      if (!selected) return;
+      seen.add(selected.id);
+      showingSaved = false;
+      savedToggle.setAttribute("aria-pressed", "false");
+      showFact(selected);
+    }
+
+    function surpriseMe() {
+      activeCategory = "all";
+      showingSaved = false;
+      savedToggle.setAttribute("aria-pressed", "false");
+      renderTopics();
+      showNextFact();
+      const category = getCategory(currentFact.category);
+      announce(`Surprise! ${category.name}`);
+    }
+
+    function showSavedFacts() {
+      showingSaved = !showingSaved;
+      savedToggle.setAttribute("aria-pressed", String(showingSaved));
+      if (!showingSaved) {
+        showNextFact();
+        return;
+      }
+      activeCategory = "all";
+      renderTopics();
+      const savedItems = [...saved.values()];
+      const savedFacts = savedItems;
+      if (!savedFacts.length) {
+        card.style.display = "none";
+        emptyState.style.display = "flex";
+        seenCount.textContent = `${seen.size} ${seen.size === 1 ? "fact" : "facts"} found`;
+        return;
+      }
+      const index = Math.floor(Math.random() * savedFacts.length);
+      showFact(savedFacts[index]);
+    }
+
+    function announce(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(announce.timeout);
+      announce.timeout = setTimeout(() => toast.classList.remove("show"), 1800);
+    }
+
+    saveButton.addEventListener("click", () => {
+      if (!currentFact) return;
+      if (saved.has(currentFact.id)) {
+        saved.delete(currentFact.id);
+        announce("Removed from your saved facts");
+      } else {
+        saved.set(currentFact.id, currentFact);
+        announce("Saved for later ♥");
+      }
+      try {
+        localStorage.setItem(savedFactsKey, JSON.stringify([...saved.values()]));
+      } catch (error) {
+        console.warn("Saved fact could not be written to local storage.", error);
+      }
+      if (showingSaved && saved.size === 0) {
+        card.style.display = "none";
+        emptyState.style.display = "flex";
+        savedCount.textContent = "0";
+      } else {
+        showFact(currentFact);
+      }
+    });
+
+    nextButton.addEventListener("click", () => dailyFacts.length ? showNextFact() : loadDailyFacts());
+    shuffleButton.addEventListener("click", () => dailyFacts.length ? surpriseMe() : loadDailyFacts());
+    moreButton.addEventListener("click", loadMoreFacts);
+    savedToggle.addEventListener("click", showSavedFacts);
+    renderTopics();
+    loadDailyFacts();
+  </script>
+</body>
+</html>
